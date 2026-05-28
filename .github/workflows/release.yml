@@ -2,13 +2,14 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - master
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create or update, for example v0.1.0"
-        required: true
+        description: "Release tag to create or update. Defaults to latest."
+        required: false
+        default: latest
         type: string
 
 permissions:
@@ -78,8 +79,13 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Resolve release tag
+        id: release
+        run: echo "tag=${{ github.event.inputs.tag || 'latest' }}" >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: ${{ steps.release.outputs.tag }}
           files: dist/*
